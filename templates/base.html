@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SpendWise{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ request.url_for('static', path='/css/style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-inner">
+            <a href="{{ request.url_for('landing') }}" class="nav-brand">
+                <span class="brand-icon">◈</span>
+                <span class="brand-name">SpendWise</span>
+            </a>
+            <div class="nav-links">
+                <a href="{{ request.url_for('login') }}">Sign in</a>
+                <a href="{{ request.url_for('register') }}" class="nav-cta">Get started</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="footer-inner">
+            <span class="brand-icon">◈</span>
+            <span class="footer-name">SpendWise</span>
+            <p class="footer-copy">Track every rupee. Own your finances.</p>
+        </div>
+    </footer>
+
+    <script src="{{ request.url_for('static', path='/js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
