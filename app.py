@@ -61,12 +61,32 @@ async def register_page(request: Request):
 @app.post("/register")
 async def register_submit(request: Request):
     form = await read_form(request)
+    if not form.get("accept_terms"):
+        return templates.TemplateResponse(
+            request,
+            "register.html",
+            {
+                "error": "Please accept the Terms & Conditions and Privacy Policy to create an account.",
+                "name": form.get("name", ""),
+                "email": form.get("email", ""),
+            },
+        )
     # TODO: create the user in the database (Step 1 onward).
     return templates.TemplateResponse(
         request,
         "register.html",
         {"error": "Registration is not implemented yet.", "name": form.get("name", ""), "email": form.get("email", "")},
     )
+
+
+@app.get("/terms", name="terms")
+async def terms_page(request: Request):
+    return templates.TemplateResponse(request, "terms.html")
+
+
+@app.get("/privacy", name="privacy")
+async def privacy_page(request: Request):
+    return templates.TemplateResponse(request, "privacy.html")
 
 
 if __name__ == "__main__":
