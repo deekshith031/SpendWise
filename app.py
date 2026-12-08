@@ -16,6 +16,8 @@ from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from schemas import LoginForm, RegisterForm
+
 BASE_DIR = Path(__file__).resolve().parent
 
 app = FastAPI(title="SpendWise")
@@ -44,12 +46,12 @@ async def login_page(request: Request):
 
 @app.post("/login")
 async def login_submit(request: Request):
-    form = await read_form(request)
+    form = LoginForm(**await read_form(request))
     # TODO: check the email/password against the database (Step 1 onward).
     return templates.TemplateResponse(
         request,
         "login.html",
-        {"error": "Sign-in is not implemented yet.", "email": form.get("email", "")},
+        {"error": "Sign-in is not implemented yet.", "email": form.email},
     )
 
 
@@ -60,22 +62,22 @@ async def register_page(request: Request):
 
 @app.post("/register")
 async def register_submit(request: Request):
-    form = await read_form(request)
-    if not form.get("accept_terms"):
+    form = RegisterForm(**await read_form(request))
+    if not form.accept_terms:
         return templates.TemplateResponse(
             request,
             "register.html",
             {
                 "error": "Please accept the Terms & Conditions and Privacy Policy to create an account.",
-                "name": form.get("name", ""),
-                "email": form.get("email", ""),
+                "name": form.name,
+                "email": form.email,
             },
         )
     # TODO: create the user in the database (Step 1 onward).
     return templates.TemplateResponse(
         request,
         "register.html",
-        {"error": "Registration is not implemented yet.", "name": form.get("name", ""), "email": form.get("email", "")},
+        {"error": "Registration is not implemented yet.", "name": form.name, "email": form.email},
     )
 
 
