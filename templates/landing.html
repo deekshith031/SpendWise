@@ -17,7 +17,7 @@
         </p>
         <div class="hero-actions">
             <a href="{{ request.url_for('register') }}" class="hero-btn">Create free account</a>
-            <a href="#how-it-works" class="hero-btn">See how it works</a>
+            <button type="button" class="hero-btn" data-video-open aria-controls="how-it-works-modal" aria-haspopup="dialog">See how it works</button>
         </div>
     </div>
     <div class="hero-visual">
@@ -58,6 +58,35 @@
                     <div class="mock-bar-track"><div class="mock-bar mock-bar-bills" style="width: 38%"></div></div>
                 </div>
             </div>
+        </div>
+    </div>
+
+    {#
+      "See how it works" video modal.
+      VIDEO CONFIG: put the video URL in data-video-src below. Leave it empty to show the placeholder.
+        - YouTube: https://www.youtube-nocookie.com/embed/VIDEO_ID
+        - Vimeo:   https://player.vimeo.com/video/VIDEO_ID
+        - File:    {{ request.url_for('static', path='/video/demo.mp4') }}
+    #}
+    <div class="video-modal" id="how-it-works-modal" role="dialog" aria-modal="true"
+         aria-labelledby="video-modal-title" data-video-src="" hidden>
+        <div class="video-modal-card">
+            <button type="button" class="video-modal-close" aria-label="Close" data-video-close>&times;</button>
+            <h2 class="video-modal-title" id="video-modal-title">How SpendWise works</h2>
+
+            <div class="video-modal-media">
+                <div class="video-placeholder" data-video-placeholder>
+                    <span class="video-placeholder-play" aria-hidden="true"></span>
+                    <p class="video-placeholder-heading">Demo video coming soon</p>
+                    <ol class="video-placeholder-steps">
+                        <li><span>1</span>Create your free account</li>
+                        <li><span>2</span>Log expenses in seconds</li>
+                        <li><span>3</span>See where your money goes</li>
+                    </ol>
+                </div>
+            </div>
+
+            <a href="{{ request.url_for('register') }}" class="hero-btn video-modal-cta">Create free account</a>
         </div>
     </div>
 </section>

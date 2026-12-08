@@ -287,6 +287,187 @@ a { color: inherit; text-decoration: none; }
 .mock-bar-bills { background: #7c6fd0; }
 
 /* ------------------------------------------------------------------ */
+/* "See how it works" video modal                                      */
+/* ------------------------------------------------------------------ */
+
+button.hero-btn {
+    border: 0;
+    font-family: inherit;
+    line-height: inherit;
+    cursor: pointer;
+}
+
+.video-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background: rgba(15, 15, 15, 0.72);
+    overflow-y: auto;
+}
+
+.video-modal[hidden] { display: none; }
+
+.video-modal-card {
+    position: relative;
+    width: 92%;
+    max-width: 640px;
+    max-height: 85vh;
+    overflow-y: auto;
+    margin: auto;
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.1rem 1.25rem 1.25rem;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+}
+
+.video-modal-title {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #111111;
+    margin-bottom: 0.85rem;
+    padding: 0.25rem 2.5rem 0;
+}
+
+.video-modal-close {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: #ffffff;
+    color: #111111;
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.video-modal-close:hover,
+.video-modal-close:focus-visible {
+    background: #111111;
+    color: #ffffff;
+    outline: none;
+}
+
+.video-modal-media {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    max-height: 360px;
+    background: #111111;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+}
+
+.video-modal-media iframe,
+.video-modal-media video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.video-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.7rem;
+    padding: 1rem;
+    background: linear-gradient(135deg, #f6f5f2 0%, #e8f5ee 100%);
+    color: #111111;
+}
+
+.video-placeholder[hidden] { display: none; }
+
+.video-placeholder-play {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #111111;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.video-placeholder-play::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 54%;
+    transform: translate(-50%, -50%);
+    border-style: solid;
+    border-width: 10px 0 10px 16px;
+    border-color: transparent transparent transparent #ffffff;
+}
+
+.video-placeholder-heading {
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.video-placeholder-steps {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem 1.1rem;
+    padding: 0;
+    color: #444444;
+    font-size: 0.9rem;
+}
+
+.video-placeholder-steps li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.video-placeholder-steps span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 50%;
+    background: #3f9b6e;
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.video-modal-cta {
+    margin-top: 1rem;
+    padding: 0.7rem 1.75rem;
+    font-size: 1rem;
+}
+
+@media (max-width: 600px) {
+    .video-modal { padding: 0.75rem; }
+    .video-modal-card { width: 100%; padding: 0.9rem 0.9rem 1rem; }
+    .video-modal-title { font-size: 1rem; margin-bottom: 0.7rem; }
+    .video-modal-media { aspect-ratio: auto; min-height: 220px; }
+    .video-modal-media:has(iframe),
+    .video-modal-media:has(video) { aspect-ratio: 16 / 9; min-height: 0; }
+    .video-placeholder { gap: 0.5rem; }
+    .video-placeholder-play { width: 44px; height: 44px; }
+    .video-placeholder-play::after { border-width: 8px 0 8px 13px; }
+    .video-placeholder-heading { font-size: 1rem; }
+    .video-placeholder-steps { flex-direction: column; align-items: flex-start; font-size: 0.85rem; }
+    .video-modal-cta { display: block; padding: 0.7rem 1rem; font-size: 0.95rem; }
+}
+
+/* ------------------------------------------------------------------ */
 /* Buttons                                                             */
 /* ------------------------------------------------------------------ */
 
