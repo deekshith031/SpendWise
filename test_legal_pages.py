@@ -1,8 +1,25 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from app import app
+from database.db import get_db
 
 client = TestClient(app)
+
+
+@pytest.fixture
+def stub_db():
+    """Replace get_db so POST /register never opens the real database.
+
+    Only for tests that stop before any query (e.g. the terms check).
+    """
+
+    def _no_db():
+        yield None
+
+    app.dependency_overrides[get_db] = _no_db
+    yield
+    app.dependency_overrides.pop(get_db, None)
 
 
 def test_terms_page_renders():
@@ -53,7 +70,7 @@ def test_register_page_has_terms_checkbox_and_links():
     assert 'href="http://testserver/privacy"' in form
 
 
-def test_register_without_accepting_terms_shows_error():
+def test_register_without_accepting_terms_shows_error(stub_db):
     response = client.post(
         "/register",
         data={"name": "Asha Rao", "email": "asha@example.com", "password": "secret123"},
@@ -64,16 +81,5 @@ def test_register_without_accepting_terms_shows_error():
     assert 'value="asha@example.com"' in response.text
 
 
-def test_register_with_terms_accepted_passes_consent_check():
-    response = client.post(
-        "/register",
-        data={
-            "name": "Asha Rao",
-            "email": "asha@example.com",
-            "password": "secret123",
-            "accept_terms": "yes",
-        },
-    )
-    assert response.status_code == 200
-    assert "Please accept the Terms" not in response.text
-    assert "Registration is not implemented yet." in response.text
+# Successful registration (terms accepted) is covered in tests/test_register.py,
+# against the isolated test database.

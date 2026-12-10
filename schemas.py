@@ -1,10 +1,20 @@
 """Pydantic models for form validation.
 
-Defaults are lenient on purpose: they mirror the current handler behaviour.
-Stricter server-side validation (e.g. EmailStr) comes with the auth feature.
+LoginForm stays lenient until the sign-in feature lands. RegisterForm validates
+server-side; its messages are shown to the user, so keep them friendly.
 """
 
+import re
+
 from pydantic import BaseModel, field_validator
+
+NAME_MAX_LENGTH = 120
+EMAIL_MAX_LENGTH = 255
+PASSWORD_MIN_LENGTH = 8
+PASSWORD_MAX_LENGTH = 128
+
+# Deliberately simple (no email-validator dependency): local@domain.tld, no spaces.
+_EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 class LoginForm(BaseModel):
@@ -17,6 +27,40 @@ class RegisterForm(BaseModel):
     email: str = ""
     password: str = ""
     accept_terms: bool = False
+
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Please enter your name.")
+        if len(value) > NAME_MAX_LENGTH:
+            raise ValueError(f"Name must be at most {NAME_MAX_LENGTH} characters.")
+        return value
+
+    @field_validator("email")
+    @classmethod
+    def clean_email(cls, value: str) -> str:
+        value = value.strip().lower()
+        if not value:
+            raise ValueError("Please enter your email address.")
+        if len(value) > EMAIL_MAX_LENGTH or not _EMAIL_PATTERN.match(value):
+            raise ValueError("Please enter a valid email address.")
+        return value
+
+    @field_validator("password")
+    @classmethod
+    def check_password(cls, value: str) -> str:
+        # Not stripped: spaces are legitimate password characters.
+        if len(value) < PASSWORD_MIN_LENGTH:
+            raise ValueError(
+                f"Password must be at least {PASSWORD_MIN_LENGTH} characters."
+            )
+        if len(value) > PASSWORD_MAX_LENGTH:
+            raise ValueError(
+                f"Password must be at most {PASSWORD_MAX_LENGTH} characters."
+            )
+        return value
 
     @field_validator("accept_terms", mode="before")
     @classmethod
