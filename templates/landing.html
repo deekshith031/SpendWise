@@ -16,7 +16,11 @@
             on budget — without the spreadsheet headache.
         </p>
         <div class="hero-actions">
+            {% if user %}
+            <p class="hero-greeting">Welcome back, {{ user.name }}!</p>
+            {% else %}
             <a href="{{ request.url_for('register') }}" class="hero-btn">Create free account</a>
+            {% endif %}
             <button type="button" class="hero-btn" data-video-open aria-controls="how-it-works-modal" aria-haspopup="dialog">See how it works</button>
         </div>
     </div>

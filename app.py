@@ -22,11 +22,19 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from database.db import get_db, hash_password
+from database.db import get_db, hash_password, verify_password
 from database.models import User
-from schemas import LoginForm, RegisterForm
+from schemas import (
+    EMAIL_MAX_LENGTH,
+    PASSWORD_MAX_LENGTH,
+    LoginForm,
+    RegisterForm,
+)
+from session import clear_session_cookie, get_current_user, set_session_cookie
 
 DUPLICATE_EMAIL_ERROR = "An account with this email already exists. Try signing in."
+LOGIN_EMPTY_ERROR = "Please enter your email and password."
+LOGIN_FAILED_ERROR = "Incorrect email or password."
 TERMS_ERROR = "Please accept the Terms & Conditions and Privacy Policy to create an account."
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -46,58 +54,102 @@ async def read_form(request: Request) -> dict:
 
 
 @app.get("/", name="landing")
-async def landing(request: Request):
-    return templates.TemplateResponse(request, "landing.html")
+async def landing(request: Request, user: User | None = Depends(get_current_user)):
+    return templates.TemplateResponse(request, "landing.html", {"user": user})
 
 
 @app.get("/login", name="login")
-async def login_page(request: Request):
-    context = {}
+async def login_page(request: Request, user: User | None = Depends(get_current_user)):
+    if user is not None:
+        return RedirectResponse(request.url_for("landing"), status_code=303)
+    context = {"user": None}
     if request.query_params.get("registered") == "1":
         context["success"] = "Account created. Please sign in."
     return templates.TemplateResponse(request, "login.html", context)
 
 
-@app.post("/login")
-async def login_submit(request: Request):
-    form = LoginForm(**await read_form(request))
-    # TODO: check the email/password against the database (Step 1 onward).
+def _login_error(request: Request, error: str, email: str):
+    """Re-render the form with an error, keeping the email but never the password.
+
+    A failed sign-in never signs anyone in, so the navbar shows the signed-out state.
+    """
     return templates.TemplateResponse(
-        request,
-        "login.html",
-        {"error": "Sign-in is not implemented yet.", "email": form.email},
+        request, "login.html", {"error": error, "email": email, "user": None}
     )
 
 
+@app.post("/login")
+async def login_submit(request: Request, db: Session = Depends(get_db)):
+    form = LoginForm(**await read_form(request))
+    if not form.email or not form.password:
+        return _login_error(request, LOGIN_EMPTY_ERROR, form.email)
+
+    user = None
+    if len(form.email) <= EMAIL_MAX_LENGTH and len(form.password) <= PASSWORD_MAX_LENGTH:
+        user = db.scalar(select(User).where(User.email == form.email))
+
+    # One generic message for unknown email, wrong password, or a disabled account.
+    if (
+        user is None
+        or not user.is_active
+        or not verify_password(form.password, user.password_hash)
+    ):
+        return _login_error(request, LOGIN_FAILED_ERROR, form.email)
+
+    response = RedirectResponse(request.url_for("landing"), status_code=303)
+    set_session_cookie(response, user.id, secure=request.url.scheme == "https")
+    return response
+
+
+@app.post("/logout", name="logout")
+async def logout(request: Request):
+    response = RedirectResponse(request.url_for("login"), status_code=303)
+    clear_session_cookie(response)
+    return response
+
+
 @app.get("/register", name="register")
-async def register_page(request: Request):
-    return templates.TemplateResponse(request, "register.html")
+async def register_page(
+    request: Request, user: User | None = Depends(get_current_user)
+):
+    return templates.TemplateResponse(request, "register.html", {"user": user})
 
 
-def _register_error(request: Request, error: str, data: dict):
+def _register_error(
+    request: Request, error: str, data: dict, user: User | None = None
+):
     """Re-render the form with an error, keeping name/email but never the password."""
     return templates.TemplateResponse(
         request,
         "register.html",
-        {"error": error, "name": data.get("name", ""), "email": data.get("email", "")},
+        {
+            "error": error,
+            "name": data.get("name", ""),
+            "email": data.get("email", ""),
+            "user": user,
+        },
     )
 
 
 @app.post("/register")
-async def register_submit(request: Request, db: Session = Depends(get_db)):
+async def register_submit(
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_current_user),
+):
     data = await read_form(request)
     try:
         form = RegisterForm(**data)
     except ValidationError as exc:
         # Validators raise friendly messages; drop pydantic's "Value error, " prefix.
         message = exc.errors()[0]["msg"].removeprefix("Value error, ")
-        return _register_error(request, message, data)
+        return _register_error(request, message, data, current_user)
 
     if not form.accept_terms:
-        return _register_error(request, TERMS_ERROR, data)
+        return _register_error(request, TERMS_ERROR, data, current_user)
 
     if db.scalar(select(User).where(User.email == form.email)) is not None:
-        return _register_error(request, DUPLICATE_EMAIL_ERROR, data)
+        return _register_error(request, DUPLICATE_EMAIL_ERROR, data, current_user)
 
     db.add(
         User(
@@ -112,7 +164,7 @@ async def register_submit(request: Request, db: Session = Depends(get_db)):
     except IntegrityError:
         # Lost a race with a concurrent sign-up for the same email.
         db.rollback()
-        return _register_error(request, DUPLICATE_EMAIL_ERROR, data)
+        return _register_error(request, DUPLICATE_EMAIL_ERROR, data, current_user)
 
     return RedirectResponse(
         request.url_for("login").include_query_params(registered="1"),
@@ -121,13 +173,13 @@ async def register_submit(request: Request, db: Session = Depends(get_db)):
 
 
 @app.get("/terms", name="terms")
-async def terms_page(request: Request):
-    return templates.TemplateResponse(request, "terms.html")
+async def terms_page(request: Request, user: User | None = Depends(get_current_user)):
+    return templates.TemplateResponse(request, "terms.html", {"user": user})
 
 
 @app.get("/privacy", name="privacy")
-async def privacy_page(request: Request):
-    return templates.TemplateResponse(request, "privacy.html")
+async def privacy_page(request: Request, user: User | None = Depends(get_current_user)):
+    return templates.TemplateResponse(request, "privacy.html", {"user": user})
 
 
 if __name__ == "__main__":

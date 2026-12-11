@@ -18,8 +18,15 @@ _EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 class LoginForm(BaseModel):
+    """Lenient on purpose: bad credentials get one generic message in the route."""
+
     email: str = ""
     password: str = ""
+
+    @field_validator("email")
+    @classmethod
+    def normalise_email(cls, value: str) -> str:
+        return value.strip().lower()
 
 
 class RegisterForm(BaseModel):
