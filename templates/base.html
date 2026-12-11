@@ -19,8 +19,14 @@
                 <span class="brand-name">SpendWise</span>
             </a>
             <div class="nav-links">
+                {% if user %}
+                <form method="POST" action="{{ request.url_for('logout') }}" class="nav-form">
+                    <button type="submit" class="nav-signout">Sign out</button>
+                </form>
+                {% else %}
                 <a href="{{ request.url_for('login') }}">Sign in</a>
                 <a href="{{ request.url_for('register') }}" class="nav-cta">Get started</a>
+                {% endif %}
             </div>
         </div>
     </nav>

@@ -12,6 +12,7 @@
 
 import base64
 import hashlib
+import hmac
 import os
 import secrets
 from collections.abc import Iterator
@@ -94,6 +95,26 @@ def hash_password(password: str) -> str:
     return "scrypt${}${}${}${}${}".format(
         n, r, p, base64.b64encode(salt).decode(), base64.b64encode(digest).decode()
     )
+
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    """Check a password against a `hash_password` value; False on any bad input."""
+    try:
+        scheme, n, r, p, salt_b64, hash_b64 = stored_hash.split("$")
+        if scheme != "scrypt":
+            return False
+        expected = base64.b64decode(hash_b64)
+        digest = hashlib.scrypt(
+            password.encode(),
+            salt=base64.b64decode(salt_b64),
+            n=int(n),
+            r=int(r),
+            p=int(p),
+            dklen=len(expected),
+        )
+    except (ValueError, TypeError):
+        return False
+    return hmac.compare_digest(digest, expected)
 
 
 def seed_db(db: Session | None = None, *, include_demo_data: bool = False) -> None:

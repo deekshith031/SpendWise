@@ -1,8 +1,10 @@
 """Test fixtures: an isolated PostgreSQL database (TEST_DATABASE_URL only)."""
 
 import os
+from pathlib import Path
 
 import pytest
+from dotenv import dotenv_values
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
@@ -11,8 +13,18 @@ import database.models  # noqa: F401  (registers tables on Base.metadata)
 from database.db import Base
 
 
+ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
+
+
 def _identity(url):
     return (url.host or "localhost", url.port or 5432, url.database)
+
+
+def _test_database_url() -> str | None:
+    # The shell environment wins; otherwise fall back to the repo's .env file.
+    if os.environ.get("TEST_DATABASE_URL"):
+        return os.environ["TEST_DATABASE_URL"]
+    return dotenv_values(ENV_FILE).get("TEST_DATABASE_URL") or None
 
 
 def _app_database_url() -> str | None:
@@ -29,7 +41,7 @@ def _app_database_url() -> str | None:
 
 @pytest.fixture(scope="session")
 def engine():
-    raw = os.environ.get("TEST_DATABASE_URL")
+    raw = _test_database_url()
     if not raw:
         pytest.fail("TEST_DATABASE_URL is not set; database tests need a dedicated PostgreSQL test database.")
     test_url = make_url(raw)
