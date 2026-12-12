@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ request.url_for('static', path='/css/style.css') }}?v=4">
+    <link rel="stylesheet" href="{{ request.url_for('static', path='/css/style.css') }}?v=7">
     {% block head %}{% endblock %}
 </head>
 <body>
@@ -20,6 +20,8 @@
             </a>
             <div class="nav-links">
                 {% if user %}
+                <a href="{{ request.url_for('dashboard') }}" class="nav-dashboard">Dashboard</a>
+                <span class="nav-user">{{ user.name.split()[0] }}</span>
                 <form method="POST" action="{{ request.url_for('logout') }}" class="nav-form">
                     <button type="submit" class="nav-signout">Sign out</button>
                 </form>

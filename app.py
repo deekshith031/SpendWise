@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from database.db import get_db, hash_password, verify_password
 from database.models import User
+from database.queries import month_summary, recent_expenses, spend_by_category
 from schemas import (
     EMAIL_MAX_LENGTH,
     PASSWORD_MAX_LENGTH,
@@ -93,7 +94,7 @@ async def login_submit(
     ):
         return _login_error(request, LOGIN_FAILED_ERROR, form.email)
 
-    response = RedirectResponse(request.url_for("landing"), status_code=303)
+    response = RedirectResponse(request.url_for("dashboard"), status_code=303)
     set_session_cookie(response, user.id, secure=request.url.scheme == "https")
     return response
 
@@ -102,6 +103,26 @@ async def login_submit(
 async def logout(request: Request):
     response = RedirectResponse(request.url_for("login"), status_code=303)
     clear_session_cookie(response)
+    return response
+
+
+@app.get("/dashboard", name="dashboard")
+async def dashboard(
+    request: Request,
+    user: User | None = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if user is None:
+        return RedirectResponse(request.url_for("login"), status_code=303)
+    context = {
+        "user": user,
+        "month": month_summary(db, user.id),
+        "categories": spend_by_category(db, user.id),
+        "recent": recent_expenses(db, user.id),
+    }
+    response = templates.TemplateResponse(request, "dashboard.html", context)
+    # Stop the browser keeping a copy, so Back after sign-out can't show expenses.
+    response.headers["Cache-Control"] = "no-store"
     return response
 
 
