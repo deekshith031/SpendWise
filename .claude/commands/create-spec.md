@@ -49,6 +49,7 @@ List existing files to modify or reference and new files to create:
 - **Routes / API / Logic:** Endpoints, function signatures, inputs, outputs, and business rules.
 - **UI / Templates:** Views, forms, user flows, and styling considerations, if applicable.
 - **Validation & Edge Cases:** Required checks, error states, and security or permission rules.
+- **Beginner-Friendly Approach:** Explain the design in plain terms a fresher could repeat in an interview, and name the common tutorial-style pattern it follows (for example, "FastAPI `Depends` for the DB session").
 
 ## 5. Step-by-Step Implementation Plan
 1. List ordered, atomic steps to implement the feature.

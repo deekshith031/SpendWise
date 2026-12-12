@@ -10,9 +10,6 @@
 # Create tables and seed system categories (from the repo root):
 #   python -m database.db
 
-import base64
-import hashlib
-import hmac
 import os
 import secrets
 from collections.abc import Iterator
@@ -20,6 +17,7 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 from functools import lru_cache
 
+from passlib.context import CryptContext
 from sqlalchemy import Engine, MetaData, create_engine, select
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -87,34 +85,22 @@ DEMO_EXPENSES = [
 ]
 
 
+# bcrypt adds a random salt and is deliberately slow, so a leaked database
+# cannot be turned back into real passwords.
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+
 def hash_password(password: str) -> str:
-    """Salted scrypt hash: scrypt$n$r$p$salt_b64$hash_b64."""
-    n, r, p = 2**14, 8, 1
-    salt = os.urandom(16)
-    digest = hashlib.scrypt(password.encode(), salt=salt, n=n, r=r, p=p)
-    return "scrypt${}${}${}${}${}".format(
-        n, r, p, base64.b64encode(salt).decode(), base64.b64encode(digest).decode()
-    )
+    """Turn a plain password into a salted bcrypt hash (safe to store)."""
+    return pwd_context.hash(password)
 
 
 def verify_password(password: str, stored_hash: str) -> bool:
-    """Check a password against a `hash_password` value; False on any bad input."""
+    """Check a typed password against a stored hash; False if the hash is malformed."""
     try:
-        scheme, n, r, p, salt_b64, hash_b64 = stored_hash.split("$")
-        if scheme != "scrypt":
-            return False
-        expected = base64.b64decode(hash_b64)
-        digest = hashlib.scrypt(
-            password.encode(),
-            salt=base64.b64decode(salt_b64),
-            n=int(n),
-            r=int(r),
-            p=int(p),
-            dklen=len(expected),
-        )
-    except (ValueError, TypeError):
+        return pwd_context.verify(password, stored_hash)
+    except ValueError:  # passlib raises a ValueError subclass for unknown hash formats
         return False
-    return hmac.compare_digest(digest, expected)
 
 
 def seed_db(db: Session | None = None, *, include_demo_data: bool = False) -> None:

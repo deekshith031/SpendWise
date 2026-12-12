@@ -10,10 +10,9 @@ Then open http://127.0.0.1:8000
 
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import parse_qs
 
 import uvicorn
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Form, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -46,13 +45,6 @@ app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
 
 
-async def read_form(request: Request) -> dict:
-    """Parse a urlencoded form body without needing python-multipart."""
-    raw = (await request.body()).decode("utf-8")
-    parsed = parse_qs(raw, keep_blank_values=True)
-    return {key: values[0] for key, values in parsed.items()}
-
-
 @app.get("/", name="landing")
 async def landing(request: Request, user: User | None = Depends(get_current_user)):
     return templates.TemplateResponse(request, "landing.html", {"user": user})
@@ -79,8 +71,13 @@ def _login_error(request: Request, error: str, email: str):
 
 
 @app.post("/login")
-async def login_submit(request: Request, db: Session = Depends(get_db)):
-    form = LoginForm(**await read_form(request))
+async def login_submit(
+    request: Request,
+    email: str = Form(""),
+    password: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    form = LoginForm(email=email, password=password)  # also trims/lowercases the email
     if not form.email or not form.password:
         return _login_error(request, LOGIN_EMPTY_ERROR, form.email)
 
@@ -131,26 +128,12 @@ def _register_error(
     )
 
 
-@app.post("/register")
-async def register_submit(
-    request: Request,
-    db: Session = Depends(get_db),
-    current_user: User | None = Depends(get_current_user),
-):
-    data = await read_form(request)
-    try:
-        form = RegisterForm(**data)
-    except ValidationError as exc:
-        # Validators raise friendly messages; drop pydantic's "Value error, " prefix.
-        message = exc.errors()[0]["msg"].removeprefix("Value error, ")
-        return _register_error(request, message, data, current_user)
+def _email_taken(db: Session, email: str) -> bool:
+    return db.scalar(select(User).where(User.email == email)) is not None
 
-    if not form.accept_terms:
-        return _register_error(request, TERMS_ERROR, data, current_user)
 
-    if db.scalar(select(User).where(User.email == form.email)) is not None:
-        return _register_error(request, DUPLICATE_EMAIL_ERROR, data, current_user)
-
+def _create_user(db: Session, form: RegisterForm) -> None:
+    """Save a new user. Only the bcrypt hash is stored, never the real password."""
     db.add(
         User(
             name=form.name,
@@ -159,13 +142,49 @@ async def register_submit(
             terms_accepted_at=datetime.now(timezone.utc),
         )
     )
+    db.commit()
+
+
+@app.post("/register")
+async def register_submit(
+    request: Request,
+    name: str = Form(""),
+    email: str = Form(""),
+    password: str = Form(""),
+    accept_terms: str = Form(""),  # a checkbox only sends a value when ticked
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_current_user),
+):
+    # What we show again if something goes wrong (never the password).
+    data = {"name": name, "email": email}
+
+    # Step 1: check the input with Pydantic.
     try:
-        db.commit()
+        form = RegisterForm(
+            name=name, email=email, password=password, accept_terms=accept_terms
+        )
+    except ValidationError as exc:
+        # Validators raise friendly messages; drop pydantic's "Value error, " prefix.
+        message = exc.errors()[0]["msg"].removeprefix("Value error, ")
+        return _register_error(request, message, data, current_user)
+
+    # Step 2: the user must accept the terms.
+    if not form.accept_terms:
+        return _register_error(request, TERMS_ERROR, data, current_user)
+
+    # Step 3: the email must not be registered already.
+    if _email_taken(db, form.email):
+        return _register_error(request, DUPLICATE_EMAIL_ERROR, data, current_user)
+
+    # Step 4: save the user.
+    try:
+        _create_user(db, form)
     except IntegrityError:
-        # Lost a race with a concurrent sign-up for the same email.
+        # Two people signed up with the same email at the same moment.
         db.rollback()
         return _register_error(request, DUPLICATE_EMAIL_ERROR, data, current_user)
 
+    # Step 5: send them to the login page with a success message.
     return RedirectResponse(
         request.url_for("login").include_query_params(registered="1"),
         status_code=303,

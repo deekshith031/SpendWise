@@ -58,9 +58,7 @@ def test_verify_password_round_trip():
     assert not verify_password("wrong-password", stored)
 
 
-@pytest.mark.parametrize(
-    "bad", ["", "plaintext", "scrypt$1$2", "bcrypt$1$2$3$4$5", "scrypt$x$8$1$!!$!!"]
-)
+@pytest.mark.parametrize("bad", ["", "plaintext", "$2b$12$short", "scrypt$1$2"])
 def test_verify_password_malformed_hash_is_false(bad):
     assert verify_password("anything", bad) is False
 
