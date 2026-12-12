@@ -1,7 +1,10 @@
 """Signed, HTTP-only session cookie (stdlib HMAC, no extra dependency).
 
+Idea: a JWT-style payload signed with HMAC, stored in an HTTP-only cookie.
+
 Cookie value: "<user_id>.<issued_at>.<signature>". The signature covers the first
 two parts, so the id and issue time cannot be changed without the secret key.
+HTTP-only means JavaScript cannot read the cookie, which limits XSS damage.
 """
 
 import base64
@@ -31,22 +34,39 @@ def create_session_token(user_id: int) -> str:
     return f"{payload}.{_sign(payload)}"
 
 
+def _signature_matches(user_id: str, issued_at: str, signature: str) -> bool:
+    """Re-sign the payload ourselves and compare. An edited cookie will not match."""
+    expected = _sign(f"{user_id}.{issued_at}")
+    return hmac.compare_digest(signature, expected)  # constant-time comparison
+
+
+def _is_expired(issued_at: int) -> bool:
+    age = time.time() - issued_at
+    return age < 0 or age > get_settings().session_max_age_seconds
+
+
 def read_session_token(token: str | None) -> int | None:
     """Return the user id for a valid, unexpired token, else None."""
+    # Step 1: the token must look like "<user_id>.<issued_at>.<signature>".
     if not token:
         return None
     parts = token.split(".")
     if len(parts) != 3:
         return None
     user_id, issued_at, signature = parts
-    if not hmac.compare_digest(signature, _sign(f"{user_id}.{issued_at}")):
+
+    # Step 2: the signature must match, otherwise someone changed the cookie.
+    if not _signature_matches(user_id, issued_at, signature):
         return None
+
+    # Step 3: the id and time must be numbers.
     try:
         user_id_int, issued_at_int = int(user_id), int(issued_at)
     except ValueError:
         return None
-    age = time.time() - issued_at_int
-    if age < 0 or age > get_settings().session_max_age_seconds:
+
+    # Step 4: the token must not be too old (or from the future).
+    if _is_expired(issued_at_int):
         return None
     return user_id_int
 

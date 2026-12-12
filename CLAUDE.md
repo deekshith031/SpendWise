@@ -6,12 +6,12 @@ SpendWise is a personal finance and expense-tracking web application (displaying
 ## Architecture
 - `app.py` — FastAPI entry point, static files mount, `Jinja2Templates` config, and route handlers
 - `database/db.py` — SQLAlchemy engine, session management (`get_db`), and initialization (`init_db`, `seed_db`)
-- `database/models.py` — SQLAlchemy ORM models (e.g., `User`, `Expense`) — planned, not created yet
+- `database/models.py` — SQLAlchemy ORM models (`User`, etc.)
 - `config.py` — Pydantic `Settings` (`get_settings()`); `DATABASE_URL` is required and read from `.env` (template: `.env.example`)
 - `schemas.py` — Pydantic models for form and payload validation
 - `templates/` — Jinja2 HTML templates extending `templates/base.html` (`landing.html`, `login.html`, `register.html`, etc.)
 - `static/` — Plain CSS (`static/css/style.css`) and Vanilla JS (`static/js/main.js`)
-- `tests/` — `pytest` test suite using FastAPI `TestClient` — planned; tests currently live in `test_legal_pages.py` at the repo root
+- `tests/` — `pytest` test suite using FastAPI `TestClient` (`test_legal_pages.py`, `test_register.py`, `test_login.py`, `test_database.py`)
 - The DB engine is created lazily (`get_engine()`), so importing the app and running the current tests needs neither `DATABASE_URL` nor a running PostgreSQL. `init_db()` is not yet wired into app startup.
 
 ## Preferred Libraries
@@ -21,7 +21,17 @@ SpendWise is a personal finance and expense-tracking web application (displaying
 - Use **signed HTTP-only session cookies** for browser authentication (not localStorage JWTs)
 - Use **Vanilla JS** and plain **CSS** for frontend interactivity and styling (no React, Tailwind, or Node build tools)
 - Use **pytest** and **httpx** for testing
-- Do not introduce new dependencies unless necessary (note: `app.py` uses `read_form` so `python-multipart` is not required unless file uploads are added)
+- Use **`Form(...)`** with **`python-multipart`** for HTML form parsing
+- Use **`passlib[bcrypt]`** (with `bcrypt==4.0.1` pinned) for password hashing
+- Do not introduce new dependencies unless necessary
+
+## Code Style (the owner is a fresher who must explain every line in interviews)
+- Prefer the simplest, most common approach from the FastAPI docs and tutorials over clever or custom code.
+- Prefer well-known libraries over hand-rolled code (use passlib for password hashing and Form(...) for form parsing).
+- Keep functions short (about 20 lines), with one job each and descriptive names.
+- Add a short plain-English comment explaining WHY for anything security-related (hashing, cookies, sessions).
+- Avoid tricks: no nested decorators, metaclasses, long one-liners or complex comprehensions unless unavoidable.
+- After each feature, give a 5-line plain-language explanation of what was added and how it works.
 
 ## Commands
 - Always use the virtual environment: `.\venv\Scripts\Activate.ps1` (or `.\venv\Scripts\python.exe`)

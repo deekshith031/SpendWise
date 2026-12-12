@@ -87,7 +87,7 @@ def test_register_success_creates_user_and_redirects(client, db):
     assert user_count(db) == 1
     assert user.name == "Asha Rao"
     assert user.email == "asha@example.com"
-    assert user.password_hash.startswith("scrypt$")
+    assert user.password_hash.startswith("$2b$")  # bcrypt hash
     assert user.password_hash != VALID["password"]
     assert user.terms_accepted_at is not None
 
