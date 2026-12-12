@@ -96,7 +96,7 @@ def test_token_expires(monkeypatch):
 def test_login_success_sets_cookie_and_redirects(registered):
     response = sign_in(registered)
     assert response.status_code == 303
-    assert response.headers["location"].endswith("/")
+    assert response.headers["location"].endswith("/dashboard")
     cookie = response.headers["set-cookie"].lower()
     assert COOKIE_NAME in cookie
     assert "httponly" in cookie
@@ -165,7 +165,6 @@ def test_landing_signed_in_shows_welcome_and_navbar_sign_out(registered):
     assert 'class="nav-signout">Sign out' in page
     assert ">Sign in</a>" not in page
     assert 'class="hero-btn">Create free account' not in page
-    assert "/dashboard" not in page
 
 
 @pytest.mark.parametrize("path", ["/register", "/terms", "/privacy"])

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — SpendWise{% endblock %}
+
+{% block content %}
+
+<section class="dashboard">
+    <div class="dashboard-card profile-card">
+        <div class="user-avatar" aria-hidden="true">
+            {%- for word in user.name.split()[:2] %}{{ word[0]|upper }}{% endfor -%}
+        </div>
+        <div>
+            <h1 class="user-name">{{ user.name }}</h1>
+            <p class="user-email">{{ user.email }}</p>
+            <p class="user-meta">Member since {{ user.created_at.strftime('%B %Y') }}</p>
+            {% if user.monthly_budget is not none %}
+            <p class="user-meta">Monthly budget: ₹{{ "{:,.2f}".format(user.monthly_budget) }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="stat-grid">
+        <div class="dashboard-card">
+            <span class="stat-label">Spent this month</span>
+            <span class="stat-value">₹{{ "{:,.2f}".format(month.total) }}</span>
+        </div>
+        <div class="dashboard-card">
+            <span class="stat-label">Transactions this month</span>
+            <span class="stat-value">{{ month.expense_count }}</span>
+        </div>
+        <div class="dashboard-card">
+            <span class="stat-label">Top category</span>
+            <span class="stat-value">{{ categories[0].name if categories else "—" }}</span>
+        </div>
+    </div>
+
+    <div class="dashboard-layout">
+        <div class="dashboard-card">
+            <h2 class="dashboard-heading">Recent Transactions</h2>
+            {% if recent %}
+            <table class="expense-table">
+                <thead>
+                    <tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th></tr>
+                </thead>
+                <tbody>
+                    {% for expense in recent %}
+                    <tr>
+                        <td class="cell-date">{{ expense.expense_date.strftime('%d %b %Y') }}</td>
+                        <td class="cell-description">{{ expense.description }}</td>
+                        <td class="cell-category">
+                            <span class="category-pill" style="--category: {{ expense.category.color }}">{{ expense.category.name }}</span>
+                        </td>
+                        <td class="cell-amount">₹{{ "{:,.2f}".format(expense.amount) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="dashboard-empty">No expenses yet.</p>
+            {% endif %}
+        </div>
+
+        <div class="dashboard-card">
+            <h2 class="dashboard-heading">By Category</h2>
+            {% for row in categories %}
+            <div class="category-row">
+                <div class="category-line">
+                    <span>{{ row.name }}</span>
+                    <span>₹{{ "{:,.2f}".format(row.total) }}</span>
+                </div>
+                <div class="category-track">
+                    {# The largest category fills the bar; the others are sized against it. #}
+                    <div class="category-bar" style="width: {{ (row.total / categories[0].total * 100)|round|int }}%; background: {{ row.color }}"></div>
+                </div>
+            </div>
+            {% else %}
+            <p class="dashboard-empty">No expenses this month.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+{% endblock %}

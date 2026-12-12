@@ -117,6 +117,8 @@ a { color: inherit; text-decoration: none; }
 
 .nav-signout:hover { color: var(--ink); }
 
+.nav-user { color: var(--ink); }
+
 .nav-cta {
     background: var(--ink) !important;
     color: var(--paper) !important;
@@ -896,6 +898,174 @@ button.hero-btn {
 }
 
 /* ------------------------------------------------------------------ */
+/* Dashboard                                                           */
+/* ------------------------------------------------------------------ */
+
+.dashboard {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2.5rem 1rem;
+}
+
+.dashboard-card {
+    background: var(--paper-card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    padding: 1.5rem;
+    box-shadow: 0 2px 8px rgba(15, 15, 15, 0.04);
+}
+
+.profile-card {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 1.25rem;
+    overflow-wrap: anywhere;
+}
+
+.user-avatar {
+    flex-shrink: 0;
+    width: 80px;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--paper);
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+}
+
+.user-name {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    line-height: 1.3;
+}
+
+.user-meta { font-size: 0.85rem; color: var(--ink-muted); }
+
+.stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
+.stat-label,
+.expense-table th {
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+}
+
+.stat-label { display: block; }
+
+.stat-value {
+    font-family: var(--font-display);
+    font-size: 1.9rem;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+}
+
+.dashboard-heading {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    padding-bottom: 0.75rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.dashboard-empty { color: var(--ink-muted); }
+
+.expense-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.expense-table th,
+.expense-table td {
+    text-align: left;
+    padding: 0.8rem 0.5rem;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.expense-table th:last-child,
+.cell-amount { text-align: right !important; white-space: nowrap; }
+
+.cell-date { white-space: nowrap; }
+
+.cell-description { overflow-wrap: anywhere; }
+
+/* Each category passes its own colour in as --category. */
+.category-pill {
+    display: inline-block;
+    padding: 0.15rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: color-mix(in srgb, var(--category) 14%, white);
+    color: color-mix(in srgb, var(--category) 60%, black);
+}
+
+.category-row + .category-row { margin-top: 1.1rem; }
+
+.category-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.9rem;
+    margin-bottom: 0.35rem;
+}
+
+.category-track {
+    height: 6px;
+    background: var(--paper-warm);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.category-bar { height: 100%; border-radius: 999px; }
+
+@media (max-width: 900px) {
+    .dashboard-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 600px) {
+    .dashboard { padding: 1.5rem 0.75rem; }
+    .dashboard-card { padding: 1.25rem 1rem; }
+    .profile-card { gap: 1rem; }
+    .user-avatar { width: 56px; height: 56px; font-size: 1.2rem; }
+    .user-name { font-size: 1.35rem; }
+    .stat-grid { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+
+    /* Four columns do not fit on a phone, so each expense becomes two lines. */
+    .expense-table thead { display: none; }
+    .expense-table tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "description amount" "date category";
+        gap: 0.25rem 0.75rem;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid var(--border-soft);
+    }
+    .expense-table td { border: 0; padding: 0; }
+    .cell-description { grid-area: description; }
+    .cell-amount { grid-area: amount; }
+    .cell-date { grid-area: date; font-size: 0.75rem; color: var(--ink-muted); }
+    .cell-category { grid-area: category; justify-self: end; }
+}
+
+/* ------------------------------------------------------------------ */
 /* Responsive                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -906,6 +1076,7 @@ button.hero-btn {
 }
 
 @media (max-width: 600px) {
-    .nav-links a:not(.nav-cta) { display: none; }
+    .nav-links a:not(.nav-cta):not(.nav-dashboard) { display: none; }
     .hero { padding: 3rem 1rem 2rem; }
+    .nav-user { display: none; }
 }
