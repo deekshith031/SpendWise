@@ -23,7 +23,7 @@ Act as a senior software architect. Create an implementation-ready specification
 
 1. Inspect the repository structure, project instructions, tech stack, and relevant patterns for routing, data models, UI, validation, error handling, and tests.
 2. Identify the feature name and derive a lowercase kebab-case filename.
-3. Create `specs/` if needed, then write only `specs/<feature-name>.md`.
+3. Create a new created spec within `.claude/specs/<feature-name>.md`.
 4. In the integration points section, list files confirmed during inspection. Mark proposed new files as new, and note any uncertain paths as assumptions instead of presenting them as existing files.
 
 ## Required specification structure
@@ -62,4 +62,4 @@ List existing files to modify or reference and new files to create:
 
 After saving the specification, briefly summarize it, give the file path, and suggest this implementation prompt:
 
-`Read specs/<feature-name>.md and implement it step by step.`
+`Read .claude/specs/<feature-name>.md and implement it step by step.`

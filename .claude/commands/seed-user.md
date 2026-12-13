@@ -5,7 +5,7 @@ allowed-tools:
   - Read
   - Glob
   - Grep
-  -PowerShell(.\venv\Scripts\python.exe *)
+  - PowerShell(.\venv\Scripts\python.exe *)
 ---
 
 Create exactly one fictional user in this project.
