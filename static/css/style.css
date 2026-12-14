@@ -1055,6 +1055,50 @@ button.hero-btn {
     margin-bottom: 0.75rem;
 }
 
+/* Card title on the left, buttons/links on the right, one shared underline. */
+.card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 0.75rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.card-header .dashboard-heading { padding-bottom: 0; margin-bottom: 0; border-bottom: 0; }
+
+.card-header-links { display: flex; align-items: center; gap: 1rem; }
+
+/* Expenses list: Edit link and Delete button */
+.cell-actions { text-align: right; white-space: nowrap; }
+
+.action-link { color: var(--accent); font-size: 0.9rem; font-weight: 500; }
+.action-link:hover { text-decoration: underline; }
+
+.action-form { display: inline; margin-left: 0.75rem; }
+
+.action-delete {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--danger);
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.action-delete:hover { text-decoration: underline; }
+
+/* Add / edit expense form */
+.expense-form-page { max-width: 560px; }
+
+.expense-form-page textarea.form-input { resize: vertical; }
+
+.expense-form-actions { display: flex; gap: 0.75rem; align-items: center; }
+
 @media (max-width: 900px) {
     .dashboard-layout { grid-template-columns: minmax(0, 1fr); }
 }
@@ -1087,6 +1131,17 @@ button.hero-btn {
     .cell-amount { grid-area: amount; }
     .cell-date { grid-area: date; font-size: 0.75rem; color: var(--ink-muted); }
     .cell-category { grid-area: category; justify-self: end; }
+
+    /* The expenses list adds a third line for Edit / Delete. */
+    .expense-list tr {
+        grid-template-areas: "description amount" "date category" "actions actions";
+    }
+    .cell-actions { grid-area: actions; text-align: left; padding-top: 0.25rem; }
+    .action-form { margin-left: 1.25rem; }
+
+    .expense-form-actions { flex-direction: column; align-items: stretch; }
+    .expense-form-actions .btn-primary,
+    .expense-form-actions .btn-ghost { width: 100%; text-align: center; }
 }
 
 /* ------------------------------------------------------------------ */

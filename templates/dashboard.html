@@ -55,7 +55,13 @@
 
     <div class="dashboard-layout">
         <div class="dashboard-card">
-            <h2 class="dashboard-heading">Recent Transactions</h2>
+            <div class="card-header">
+                <h2 class="dashboard-heading">Recent Transactions</h2>
+                <div class="card-header-links">
+                    <a href="{{ request.url_for('expense_new') }}" class="btn-primary">Add expense</a>
+                    <a href="{{ request.url_for('expenses') }}" class="action-link">View all</a>
+                </div>
+            </div>
             {% if recent %}
             <table class="expense-table">
                 <thead>

@@ -1,11 +1,11 @@
-"""Read-only dashboard queries.
+"""Read-only queries for the dashboard and the expenses pages.
 
 Every query filters by user_id, so one user can never see another's expenses.
 """
 
 from datetime import date, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from database.models import Category, Expense
@@ -56,5 +56,35 @@ def recent_expenses(db: Session, user_id: int, limit: int = 5):
         .where(Expense.user_id == user_id)
         .order_by(Expense.expense_date.desc(), Expense.id.desc())
         .limit(limit)
+    )
+    return db.scalars(query).all()
+
+
+def list_expenses(db: Session, user_id: int):
+    """All of the user's expenses, newest first, with their categories loaded."""
+    query = (
+        select(Expense)
+        .options(joinedload(Expense.category))
+        .where(Expense.user_id == user_id)
+        .order_by(Expense.expense_date.desc(), Expense.id.desc())
+    )
+    return db.scalars(query).all()
+
+
+def get_user_expense(db: Session, user_id: int, expense_id: int) -> Expense | None:
+    """One expense, but only if it belongs to this user.
+
+    Another user's expense returns None, exactly like one that does not exist.
+    """
+    query = select(Expense).where(Expense.id == expense_id, Expense.user_id == user_id)
+    return db.scalar(query)
+
+
+def available_categories(db: Session, user_id: int):
+    """The default categories (no owner) plus the user's own, sorted by name."""
+    query = (
+        select(Category)
+        .where(or_(Category.user_id.is_(None), Category.user_id == user_id))
+        .order_by(Category.name)
     )
     return db.scalars(query).all()
