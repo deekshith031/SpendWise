@@ -18,9 +18,8 @@ def current_month_range() -> tuple[date, date]:
     return start, next_start
 
 
-def month_summary(db: Session, user_id: int):
-    """This month's total amount and number of expenses."""
-    start, end = current_month_range()
+def month_summary(db: Session, user_id: int, start: date, end: date):
+    """Total amount and number of expenses from start up to (not including) end."""
     query = select(
         func.coalesce(func.sum(Expense.amount), 0).label("total"),
         func.count(Expense.id).label("expense_count"),
@@ -32,9 +31,8 @@ def month_summary(db: Session, user_id: int):
     return db.execute(query).one()
 
 
-def spend_by_category(db: Session, user_id: int):
-    """This month's total for each category, largest first."""
-    start, end = current_month_range()
+def spend_by_category(db: Session, user_id: int, start: date, end: date):
+    """Total for each category from start up to (not including) end, largest first."""
     total = func.sum(Expense.amount).label("total")
     query = (
         select(Category.name, Category.color, total)

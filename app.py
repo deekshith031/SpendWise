@@ -8,7 +8,7 @@ or:
 Then open http://127.0.0.1:8000
 """
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import uvicorn
@@ -23,10 +23,16 @@ from sqlalchemy.orm import Session
 
 from database.db import get_db, hash_password, verify_password
 from database.models import User
-from database.queries import month_summary, recent_expenses, spend_by_category
+from database.queries import (
+    current_month_range,
+    month_summary,
+    recent_expenses,
+    spend_by_category,
+)
 from schemas import (
     EMAIL_MAX_LENGTH,
     PASSWORD_MAX_LENGTH,
+    DateRangeForm,
     LoginForm,
     RegisterForm,
 )
@@ -35,6 +41,8 @@ from session import clear_session_cookie, get_current_user, set_session_cookie
 DUPLICATE_EMAIL_ERROR = "An account with this email already exists. Try signing in."
 LOGIN_EMPTY_ERROR = "Please enter your email and password."
 LOGIN_FAILED_ERROR = "Incorrect email or password."
+DATE_MISSING_ERROR = "Please choose both a start and an end date."
+DATE_INVALID_ERROR = "Please enter valid dates."
 TERMS_ERROR = "Please accept the Terms & Conditions and Privacy Policy to create an account."
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -106,19 +114,53 @@ async def logout(request: Request):
     return response
 
 
+def _this_month() -> tuple[date, date]:
+    """First and last day of the current month (both included)."""
+    first_day, next_month = current_month_range()
+    return first_day, next_month - timedelta(days=1)
+
+
+def _read_date_range(start: str, end: str) -> tuple[date, date, str | None]:
+    """Turn the ?start=&end= text into dates; fall back to this month on bad input."""
+    month_first, month_last = _this_month()
+    start, end = start.strip(), end.strip()
+    if not start and not end:
+        return month_first, month_last, None
+    if not start or not end:
+        return month_first, month_last, DATE_MISSING_ERROR
+    try:
+        form = DateRangeForm(start=start, end=end)
+    except ValidationError as exc:
+        error = exc.errors()[0]
+        if error["type"] == "value_error":  # our own "start after end" rule
+            return month_first, month_last, error["msg"].removeprefix("Value error, ")
+        return month_first, month_last, DATE_INVALID_ERROR  # not a real date
+    return form.start, form.end, None
+
+
 @app.get("/dashboard", name="dashboard")
 async def dashboard(
     request: Request,
+    start: str = "",
+    end: str = "",
     user: User | None = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     if user is None:
         return RedirectResponse(request.url_for("login"), status_code=303)
+    start_date, end_date, filter_error = _read_date_range(start, end)
+    # The queries use "< end", so add a day to include the chosen end date.
+    end_exclusive = end_date + timedelta(days=1)
+    is_this_month = (start_date, end_date) == _this_month()
     context = {
         "user": user,
-        "month": month_summary(db, user.id),
-        "categories": spend_by_category(db, user.id),
+        "month": month_summary(db, user.id, start_date, end_exclusive),
+        "categories": spend_by_category(db, user.id, start_date, end_exclusive),
         "recent": recent_expenses(db, user.id),
+        "start": start_date,
+        "end": end_date,
+        "filter_error": filter_error,
+        "period_label": "this month" if is_this_month else "in this period",
     }
     response = templates.TemplateResponse(request, "dashboard.html", context)
     # Stop the browser keeping a copy, so Back after sign-out can't show expenses.
