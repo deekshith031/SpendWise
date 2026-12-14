@@ -61,3 +61,13 @@ document.addEventListener("DOMContentLoaded", () => {
         if (e.key === "Escape" && !modal.hidden) closeModal();
     });
 });
+
+// Ask before submitting forms marked data-confirm (e.g. deleting an expense).
+// Without JavaScript the form still submits; it just skips the question.
+document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll("form[data-confirm]").forEach((form) => {
+        form.addEventListener("submit", (event) => {
+            if (!confirm(form.dataset.confirm)) event.preventDefault();
+        });
+    });
+});

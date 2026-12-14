@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Expenses — SpendWise{% endblock %}
+
+{% block content %}
+
+<section class="dashboard">
+    <div class="dashboard-card">
+        <div class="card-header">
+            <h1 class="dashboard-heading">Your Expenses</h1>
+            <a href="{{ request.url_for('expense_new') }}" class="btn-primary">Add expense</a>
+        </div>
+
+        {% if message %}
+        <div class="auth-success" role="status">{{ message }}</div>
+        {% endif %}
+
+        {% if expenses %}
+        <table class="expense-table expense-list">
+            <thead>
+                <tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for expense in expenses %}
+                <tr>
+                    <td class="cell-date">{{ expense.expense_date.strftime('%d %b %Y') }}</td>
+                    <td class="cell-description">{{ expense.description }}</td>
+                    <td class="cell-category">
+                        <span class="category-pill" style="--category: {{ expense.category.color }}">{{ expense.category.name }}</span>
+                    </td>
+                    <td class="cell-amount">₹{{ "{:,.2f}".format(expense.amount) }}</td>
+                    <td class="cell-actions">
+                        <a href="{{ request.url_for('expense_edit', expense_id=expense.id) }}" class="action-link">Edit</a>
+                        {# Delete is a POST form, never a link, so a visit or prefetch cannot delete. #}
+                        <form method="post" action="{{ request.url_for('expense_delete', expense_id=expense.id) }}"
+                              class="action-form" data-confirm="Delete this expense?">
+                            <button type="submit" class="action-delete">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="dashboard-empty">No expenses yet. <a href="{{ request.url_for('expense_new') }}">Add your first one.</a></p>
+        {% endif %}
+    </div>
+</section>
+
+{% endblock %}

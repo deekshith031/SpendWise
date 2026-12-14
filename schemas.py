@@ -6,13 +6,16 @@ server-side; its messages are shown to the user, so keep them friendly.
 
 import re
 from datetime import date
+from decimal import Decimal
 
-from pydantic import BaseModel, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 NAME_MAX_LENGTH = 120
 EMAIL_MAX_LENGTH = 255
 PASSWORD_MIN_LENGTH = 8
 PASSWORD_MAX_LENGTH = 128
+DESCRIPTION_MAX_LENGTH = 200
+NOTES_MAX_LENGTH = 1000
 
 # Deliberately simple (no email-validator dependency): local@domain.tld, no spaces.
 _EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -96,3 +99,36 @@ class DateRangeForm(BaseModel):
         if self.start > self.end:
             raise ValueError("Start date must be on or before the end date.")
         return self
+
+
+class ExpenseForm(BaseModel):
+    """The add/edit expense form. Limits match the expenses table columns."""
+
+    # Numeric(12, 2) in the database: at most 12 digits, 2 after the point.
+    amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    expense_date: date
+    category_id: int
+    description: str
+    notes: str | None = None
+
+    @field_validator("description")
+    @classmethod
+    def clean_description(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Please enter a description.")
+        if len(value) > DESCRIPTION_MAX_LENGTH:
+            raise ValueError(
+                f"Description must be at most {DESCRIPTION_MAX_LENGTH} characters."
+            )
+        return value
+
+    @field_validator("notes")
+    @classmethod
+    def clean_notes(cls, value: str | None) -> str | None:
+        value = (value or "").strip()
+        if not value:
+            return None  # blank notes are stored as NULL
+        if len(value) > NOTES_MAX_LENGTH:
+            raise ValueError(f"Notes must be at most {NOTES_MAX_LENGTH} characters.")
+        return value
