@@ -5,8 +5,9 @@ server-side; its messages are shown to the user, so keep them friendly.
 """
 
 import re
+from datetime import date
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, field_validator, model_validator
 
 NAME_MAX_LENGTH = 120
 EMAIL_MAX_LENGTH = 255
@@ -74,3 +75,24 @@ class RegisterForm(BaseModel):
     def checkbox_present(cls, value: object) -> bool:
         # An HTML checkbox sends its value only when ticked.
         return bool(value)
+
+
+class DateRangeForm(BaseModel):
+    """The dashboard's From/To filter; Pydantic turns the text into real dates."""
+
+    start: date
+    end: date
+
+    @field_validator("end")
+    @classmethod
+    def end_not_last_possible_date(cls, value: date) -> date:
+        # The dashboard adds one day to the end date; 9999-12-31 has no next day.
+        if value == date.max:
+            raise ValueError("Please enter valid dates.")
+        return value
+
+    @model_validator(mode="after")
+    def start_not_after_end(self):
+        if self.start > self.end:
+            raise ValueError("Start date must be on or before the end date.")
+        return self

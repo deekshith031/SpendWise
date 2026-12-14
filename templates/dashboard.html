@@ -19,13 +19,32 @@
         </div>
     </div>
 
+    <form method="get" action="{{ request.url_for('dashboard') }}" class="dashboard-card date-filter">
+        <div class="form-group">
+            <label for="start">From</label>
+            <input class="form-input" type="date" id="start" name="start" value="{{ start.isoformat() }}">
+        </div>
+        <div class="form-group">
+            <label for="end">To</label>
+            <input class="form-input" type="date" id="end" name="end" value="{{ end.isoformat() }}">
+        </div>
+        <button type="submit" class="btn-primary">Apply</button>
+        <a href="{{ request.url_for('dashboard') }}" class="date-filter-reset">This month</a>
+    </form>
+
+    {% if filter_error %}
+    <div class="auth-error" role="alert">{{ filter_error }}</div>
+    {% endif %}
+
+    <p class="date-filter-caption">Showing {{ start.strftime('%d %b %Y') }} – {{ end.strftime('%d %b %Y') }}</p>
+
     <div class="stat-grid">
         <div class="dashboard-card">
-            <span class="stat-label">Spent this month</span>
+            <span class="stat-label">Spent {{ period_label }}</span>
             <span class="stat-value">₹{{ "{:,.2f}".format(month.total) }}</span>
         </div>
         <div class="dashboard-card">
-            <span class="stat-label">Transactions this month</span>
+            <span class="stat-label">Transactions {{ period_label }}</span>
             <span class="stat-value">{{ month.expense_count }}</span>
         </div>
         <div class="dashboard-card">
@@ -74,7 +93,7 @@
                 </div>
             </div>
             {% else %}
-            <p class="dashboard-empty">No expenses this month.</p>
+            <p class="dashboard-empty">No expenses {{ period_label }}.</p>
             {% endfor %}
         </div>
     </div>

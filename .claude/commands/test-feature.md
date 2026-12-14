@@ -1,5 +1,6 @@
 ---
 description: Writes and runs spec-based pytest tests for a specific SpendWise feature. Pass the spec name as argument e.g. /test-feature dashboard
+disable-model-invocation: true
 argument-hint: <spec-name>
 allowed-tools: Agent, Bash(./venv/Scripts/python.exe -B -m pytest *), Read, Glob
 ---

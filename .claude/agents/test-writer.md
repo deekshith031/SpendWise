@@ -29,7 +29,7 @@ description: |
   The /test-feature workflow invokes test-writer first to create or update the feature's test file from its spec.
   </commentary>
   </example>
-tools: Read, Edit, Write, Grep, Glob, Bash
+tools: Read, Edit, Write, Grep, Glob
 model: sonnet
 color: red
 ---

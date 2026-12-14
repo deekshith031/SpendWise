@@ -1036,6 +1036,25 @@ button.hero-btn {
 
 .category-bar { height: 100%; border-radius: 999px; }
 
+.date-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.date-filter .form-group { margin-bottom: 0; }
+
+.date-filter-reset { color: var(--ink-muted); font-size: 0.9rem; padding: 0.65rem 0; }
+.date-filter-reset:hover { color: var(--accent); }
+
+.date-filter-caption {
+    color: var(--ink-muted);
+    font-size: 0.85rem;
+    margin-bottom: 0.75rem;
+}
+
 @media (max-width: 900px) {
     .dashboard-layout { grid-template-columns: minmax(0, 1fr); }
 }
@@ -1047,6 +1066,11 @@ button.hero-btn {
     .user-avatar { width: 56px; height: 56px; font-size: 1.2rem; }
     .user-name { font-size: 1.35rem; }
     .stat-grid { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+
+    /* Stack the date filter: one field per line, full width. */
+    .date-filter { flex-direction: column; align-items: stretch; }
+    .date-filter .btn-primary { width: 100%; }
+    .date-filter-reset { text-align: center; }
 
     /* Four columns do not fit on a phone, so each expense becomes two lines. */
     .expense-table thead { display: none; }
