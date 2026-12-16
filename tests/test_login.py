@@ -187,7 +187,28 @@ def test_login_page_redirects_when_signed_in(registered):
     sign_in(registered)
     response = registered.get("/login")
     assert response.status_code == 303
-    assert response.headers["location"].endswith("/")
+    assert response.headers["location"].endswith("/dashboard")
+
+
+def test_login_page_is_not_cached(client):
+    assert client.get("/login").headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize("path", ["/login", "/register"])
+def test_home_link_in_menu_on_sign_in_and_register_pages(client, path):
+    page = client.get(path).text
+    assert 'href="http://testserver/" class="nav-dashboard">Home</a>' in page
+
+
+def test_landing_page_has_no_home_link(client):
+    assert ">Home</a>" not in client.get("/").text
+
+
+def test_logo_opens_dashboard_only_when_signed_in(registered):
+    assert 'href="http://testserver/" class="nav-brand"' in registered.get("/terms").text
+    sign_in(registered)
+    page = registered.get("/terms").text
+    assert 'href="http://testserver/dashboard" class="nav-brand"' in page
 
 
 def test_session_stops_working_if_user_deactivated_or_deleted(registered, db):

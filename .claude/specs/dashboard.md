@@ -1,5 +1,9 @@
 # Feature Spec: Dashboard
 
+> **Updated by `income-and-dashboard-overview.md`:** the dashboard now also shows income, net balance,
+> income by source and mixed recent activity. The route lives in `routers/dashboard.py`. Where the two
+> specs differ (cards, headings, empty texts, navbar), the newer one applies.
+
 ## 1. Overview & Goal
 - **Summary:** Adds a read-only `/dashboard` page showing the signed-in user's spending for the current month, a breakdown by category and their most recent expenses. A successful sign-in now lands here. SpendWise already stores expenses but has no screen that shows them.
 - **User Story:** As a registered SpendWise user, I want to see my spending summary as soon as I sign in, so that I know where my money is going this month.
@@ -45,7 +49,7 @@ New files:
     - `spend_by_category(db, user_id)` — join `Category`, `group_by(Category.id)`, returning `name`, `color` and `total` for this month, largest first.
     - `recent_expenses(db, user_id, limit=5)` — all months, ordered by `expense_date` then `id`, both descending, with `joinedload(Expense.category)`.
   - `POST /login`: on success, redirect (303) to `request.url_for("dashboard")`. This overrides the redirect in `specs/login-profile-page.md`.
-  - `GET /login` while already signed in still redirects to `/`.
+  - `GET /login` while already signed in also redirects to `/dashboard` (originally `/`).
 
 - **UI / Templates:**
   - Title "Dashboard — SpendWise".

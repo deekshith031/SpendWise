@@ -17,6 +17,9 @@ PASSWORD_MAX_LENGTH = 128
 DESCRIPTION_MAX_LENGTH = 200
 NOTES_MAX_LENGTH = 1000
 
+# The choices in the income form's Source dropdown.
+INCOME_SOURCES = ["Salary", "Freelance", "Business", "Interest", "Gift", "Other"]
+
 # Deliberately simple (no email-validator dependency): local@domain.tld, no spaces.
 _EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -109,13 +112,11 @@ class DateRangeForm(BaseModel):
         return self
 
 
-class ExpenseForm(BaseModel):
-    """The add/edit expense form. Limits match the expenses table columns."""
+class TransactionForm(BaseModel):
+    """Fields shared by the expense and income forms. Limits match the table columns."""
 
     # Numeric(12, 2) in the database: at most 12 digits, 2 after the point.
     amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
-    expense_date: date
-    category_id: int
     description: str
     notes: str | None = None
 
@@ -139,4 +140,26 @@ class ExpenseForm(BaseModel):
             return None  # blank notes are stored as NULL
         if len(value) > NOTES_MAX_LENGTH:
             raise ValueError(f"Notes must be at most {NOTES_MAX_LENGTH} characters.")
+        return value
+
+
+class ExpenseForm(TransactionForm):
+    """The add/edit expense form."""
+
+    expense_date: date
+    category_id: int
+
+
+class IncomeForm(TransactionForm):
+    """The add/edit income form."""
+
+    income_date: date
+    source: str
+
+    @field_validator("source")
+    @classmethod
+    def source_in_list(cls, value: str) -> str:
+        # Checked on the server too, because a request can send any text.
+        if value not in INCOME_SOURCES:
+            raise ValueError("Please choose a source.")
         return value
