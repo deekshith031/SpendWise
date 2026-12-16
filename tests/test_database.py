@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from database.db import Base, seed_db
-from database.models import Category, Expense, User
+from database.models import Category, Expense, Income, User
 
 
 def make_user(email="a@example.com", **kw):
@@ -33,8 +33,18 @@ def make_expense(user, category, amount="10.50"):
     )
 
 
+def make_income(user, amount="500.00"):
+    return Income(
+        user_id=user.id,
+        amount=Decimal(amount),
+        income_date=date(2026, 1, 15),
+        source="Salary",
+        description="test",
+    )
+
+
 def test_tables_registered():
-    assert {"users", "categories", "expenses"} <= set(Base.metadata.tables)
+    assert {"users", "categories", "expenses", "income"} <= set(Base.metadata.tables)
 
 
 def test_user_email_normalized_and_unique(db):
@@ -72,6 +82,26 @@ def test_expense_amount_positive(db):
     db.add(make_expense(u, c, "0"))
     with pytest.raises(IntegrityError):
         db.flush()
+
+
+def test_income_amount_positive(db):
+    u = make_user()
+    db.add(u)
+    db.flush()
+    db.add(make_income(u, "0"))
+    with pytest.raises(IntegrityError):
+        db.flush()
+
+
+def test_delete_user_deletes_only_their_income(db):
+    u1, u2 = make_user("1@example.com"), make_user("2@example.com")
+    db.add_all([u1, u2])
+    db.flush()
+    db.add_all([make_income(u1), make_income(u2)])
+    db.flush()
+    db.delete(u1)
+    db.flush()
+    assert db.scalars(select(Income.user_id)).all() == [u2.id]
 
 
 def test_expense_fk_enforced(db):

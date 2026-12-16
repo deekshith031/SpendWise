@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Income — SpendWise{% endblock %}
+
+{% block content %}
+
+<section class="dashboard">
+    <div class="dashboard-card">
+        <div class="card-header">
+            <h1 class="dashboard-heading">Your Income</h1>
+            <a href="{{ request.url_for('income_new') }}" class="btn-primary">Add income</a>
+        </div>
+
+        {% if message %}
+        <div class="auth-success" role="status">{{ message }}</div>
+        {% endif %}
+
+        {% if income_list %}
+        <table class="expense-table expense-list">
+            <thead>
+                <tr><th>Date</th><th>Description</th><th>Source</th><th>Amount</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for income in income_list %}
+                <tr>
+                    <td class="cell-date">{{ income.income_date.strftime('%d %b %Y') }}</td>
+                    <td class="cell-description">{{ income.description }}</td>
+                    <td class="cell-category">
+                        <span class="category-pill" style="--category: var(--accent)">{{ income.source }}</span>
+                    </td>
+                    <td class="cell-amount">₹{{ "{:,.2f}".format(income.amount) }}</td>
+                    <td class="cell-actions">
+                        <a href="{{ request.url_for('income_edit', income_id=income.id) }}" class="action-link">Edit</a>
+                        {# Delete is a POST form, never a link, so a visit or prefetch cannot delete. #}
+                        <form method="post" action="{{ request.url_for('income_delete', income_id=income.id) }}"
+                              class="action-form" data-confirm="Delete this income?">
+                            <button type="submit" class="action-delete">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="dashboard-empty">No income yet. <a href="{{ request.url_for('income_new') }}">Add your first one.</a></p>
+        {% endif %}
+    </div>
+</section>
+
+{% endblock %}

@@ -7,29 +7,33 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ request.url_for('static', path='/css/style.css') }}?v=10">
+    <link rel="stylesheet" href="{{ request.url_for('static', path='/css/style.css') }}?v=11">
     {% block head %}{% endblock %}
 </head>
 <body>
 
     <nav class="navbar">
         <div class="nav-inner">
-            <a href="{{ request.url_for('landing') }}" class="nav-brand">
+            <a href="{{ request.url_for('dashboard' if user else 'landing') }}" class="nav-brand">
                 <span class="brand-icon">◈</span>
                 <span class="brand-name">SpendWise</span>
             </a>
             <div class="nav-links">
                 {% if user %}
-                {% if request.url.path != "/dashboard" %}
-                <a href="{{ request.url_for('dashboard') }}" class="nav-dashboard">Dashboard</a>
-                {% if not request.url.path.startswith("/expenses") %}
+                {% set path = request.url.path %}
+                <a href="{{ request.url_for('dashboard') }}" {% if path == "/dashboard" %}aria-current="page" {% endif %}class="nav-dashboard">Dashboard</a>
+                <a href="{{ request.url_for('income') }}" {% if path.startswith("/income") %}aria-current="page" {% endif %}class="nav-dashboard">Income</a>
+                <a href="{{ request.url_for('expenses') }}" {% if path.startswith("/expenses") %}aria-current="page" {% endif %}class="nav-dashboard">Expenses</a>
+                {% if not path.startswith(("/dashboard", "/income", "/expenses")) %}
                 <span class="nav-user">{{ user.name.split()[0] }}</span>
-                {% endif %}
                 {% endif %}
                 <form method="POST" action="{{ request.url_for('logout') }}" class="nav-form">
                     <button type="submit" class="nav-signout">Sign out</button>
                 </form>
                 {% else %}
+                {% if request.url.path in ("/login", "/register") %}
+                <a href="{{ request.url_for('landing') }}" class="nav-dashboard">Home</a>
+                {% endif %}
                 <a href="{{ request.url_for('login') }}" class="nav-cta nav-signin">Sign in</a>
                 <a href="{{ request.url_for('register') }}" class="nav-cta">Get started</a>
                 {% endif %}

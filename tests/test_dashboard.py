@@ -106,7 +106,7 @@ def test_new_user_sees_empty_states(signed_in):
     assert response.headers["cache-control"] == "no-store"
     assert "₹0.00" in response.text
     assert "No expenses this month." in response.text
-    assert "No expenses yet." in response.text
+    assert "No income or expenses yet." in response.text
 
 
 def test_user_details_are_shown(signed_in, db):
@@ -118,10 +118,13 @@ def test_user_details_are_shown(signed_in, db):
     assert user.password_hash not in page
 
 
-def test_navbar_hides_name_and_dashboard_link_on_dashboard(signed_in):
+def test_navbar_hides_name_and_marks_dashboard_as_current(signed_in):
     dashboard = signed_in.get("/dashboard").text
     assert 'class="nav-user"' not in dashboard
-    assert 'class="nav-dashboard"' not in dashboard
+    assert 'aria-current="page" class="nav-dashboard">Dashboard' in dashboard
+    assert dashboard.count('aria-current="page"') == 1  # only one link is active
+    assert 'class="nav-dashboard">Income' in dashboard
+    assert 'class="nav-dashboard">Expenses' in dashboard
     assert 'class="nav-signout">Sign out' in dashboard
 
 

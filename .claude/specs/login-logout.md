@@ -47,7 +47,7 @@ New (proposed):
 
 - **Routes / Logic:**
   - `GET /` (existing, name `landing`): now also takes `db` and passes `user` (from `get_current_user`, or `None`) to `landing.html`.
-  - `GET /login` (existing, name `login`): if already authenticated, 303 redirect to `/`; otherwise unchanged (keeps the `registered=1` banner).
+  - `GET /login` (existing, name `login`): if already authenticated, 303 redirect to `/dashboard` (originally `/`); otherwise unchanged (keeps the `registered=1` banner).
   - `POST /login` (replaces stub; now takes `db: Session = Depends(get_db)`):
     1. Parse via `read_form` → `LoginForm`.
     2. If email or password is empty, re-render `login.html` with "Please enter your email and password." (status 200, consistent with register errors).

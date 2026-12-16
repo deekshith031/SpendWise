@@ -1,4 +1,4 @@
-"""SQLAlchemy ORM models: User, Category, Expense (PostgreSQL)."""
+"""SQLAlchemy ORM models: User, Category, Expense, Income (PostgreSQL)."""
 
 from datetime import date, datetime
 from decimal import Decimal
@@ -48,6 +48,9 @@ class User(Base):
     )
 
     expenses: Mapped[list["Expense"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan", passive_deletes=True
+    )
+    income: Mapped[list["Income"]] = relationship(
         back_populates="user", cascade="all, delete-orphan", passive_deletes=True
     )
     categories: Mapped[list["Category"]] = relationship(
@@ -128,3 +131,32 @@ class Expense(Base):
 
     def __repr__(self) -> str:
         return f"Expense(id={self.id!r}, amount={self.amount!r}, date={self.expense_date!r})"
+
+
+class Income(Base):
+    __tablename__ = "income"
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="amount_positive"),
+        Index("ix_income_user_date", "user_id", "income_date"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    currency: Mapped[str] = mapped_column(String(3), server_default="INR")
+    income_date: Mapped[date] = mapped_column(Date)
+    # One of INCOME_SOURCES in schemas.py; the form checks it.
+    source: Mapped[str] = mapped_column(String(30))
+    description: Mapped[str] = mapped_column(String(200))
+    notes: Mapped[str | None] = mapped_column(Text, default=None)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    user: Mapped["User"] = relationship(back_populates="income")
+
+    def __repr__(self) -> str:
+        return f"Income(id={self.id!r}, amount={self.amount!r}, date={self.income_date!r})"
