@@ -22,6 +22,7 @@ REGISTER = {
     "name": "Asha Rao",
     "email": EMAIL,
     "password": PASSWORD,
+    "confirm_password": PASSWORD,
     "accept_terms": "yes",
 }
 GENERIC_ERROR = "Incorrect email or password."

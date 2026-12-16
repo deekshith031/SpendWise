@@ -1046,9 +1046,6 @@ button.hero-btn {
 
 .date-filter .form-group { margin-bottom: 0; }
 
-.date-filter-reset { color: var(--ink-muted); font-size: 0.9rem; padding: 0.65rem 0; }
-.date-filter-reset:hover { color: var(--accent); }
-
 .date-filter-caption {
     color: var(--ink-muted);
     font-size: 0.85rem;
@@ -1114,7 +1111,6 @@ button.hero-btn {
     /* Stack the date filter: one field per line, full width. */
     .date-filter { flex-direction: column; align-items: stretch; }
     .date-filter .btn-primary { width: 100%; }
-    .date-filter-reset { text-align: center; }
 
     /* Four columns do not fit on a phone, so each expense becomes two lines. */
     .expense-table thead { display: none; }
@@ -1158,4 +1154,5 @@ button.hero-btn {
     .nav-links a:not(.nav-cta):not(.nav-dashboard) { display: none; }
     .hero { padding: 3rem 1rem 2rem; }
     .nav-user { display: none; }
+    .nav-signin { display: none; }
 }

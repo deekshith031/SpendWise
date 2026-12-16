@@ -37,6 +37,7 @@ class RegisterForm(BaseModel):
     name: str = ""
     email: str = ""
     password: str = ""
+    confirm_password: str = ""
     accept_terms: bool = False
 
     @field_validator("name")
@@ -78,6 +79,13 @@ class RegisterForm(BaseModel):
     def checkbox_present(cls, value: object) -> bool:
         # An HTML checkbox sends its value only when ticked.
         return bool(value)
+
+    @model_validator(mode="after")
+    def passwords_match(self):
+        # Checked on the server too, because browser checks can be skipped.
+        if self.password != self.confirm_password:
+            raise ValueError("Passwords do not match.")
+        return self
 
 
 class DateRangeForm(BaseModel):
