@@ -448,6 +448,7 @@ async def register_submit(
     name: str = Form(""),
     email: str = Form(""),
     password: str = Form(""),
+    confirm_password: str = Form(""),
     accept_terms: str = Form(""),  # a checkbox only sends a value when ticked
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_current_user),
@@ -458,7 +459,11 @@ async def register_submit(
     # Step 1: check the input with Pydantic.
     try:
         form = RegisterForm(
-            name=name, email=email, password=password, accept_terms=accept_terms
+            name=name,
+            email=email,
+            password=password,
+            confirm_password=confirm_password,
+            accept_terms=accept_terms,
         )
     except ValidationError as exc:
         # Validators raise friendly messages; drop pydantic's "Value error, " prefix.

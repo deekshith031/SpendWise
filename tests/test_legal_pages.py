@@ -73,7 +73,7 @@ def test_register_page_has_terms_checkbox_and_links():
 def test_register_without_accepting_terms_shows_error(stub_db):
     response = client.post(
         "/register",
-        data={"name": "Asha Rao", "email": "asha@example.com", "password": "secret123"},
+        data={"name": "Asha Rao", "email": "asha@example.com", "password": "secret123", "confirm_password": "secret123"},
     )
     assert response.status_code == 200
     assert "Please accept the Terms &amp; Conditions and Privacy Policy" in response.text

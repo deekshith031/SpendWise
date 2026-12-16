@@ -32,7 +32,13 @@ def client(db):
 
 
 def register(client, email=EMAIL):
-    data = {"name": "Asha Rao", "email": email, "password": PASSWORD, "accept_terms": "yes"}
+    data = {
+        "name": "Asha Rao",
+        "email": email,
+        "password": PASSWORD,
+        "confirm_password": PASSWORD,
+        "accept_terms": "yes",
+    }
     assert client.post("/register", data=data).status_code == 303
 
 
@@ -109,8 +115,26 @@ def test_user_details_are_shown(signed_in, db):
     assert "Asha Rao" in page and EMAIL in page
     assert user.created_at.strftime("%B %Y") in page
     assert "Monthly budget" not in page  # hidden until one is set
-    assert '<span class="nav-user">Asha</span>' in page
     assert user.password_hash not in page
+
+
+def test_navbar_hides_name_and_dashboard_link_on_dashboard(signed_in):
+    dashboard = signed_in.get("/dashboard").text
+    assert 'class="nav-user"' not in dashboard
+    assert 'class="nav-dashboard"' not in dashboard
+    assert 'class="nav-signout">Sign out' in dashboard
+
+
+@pytest.mark.parametrize("path", ["/expenses", "/expenses/new"])
+def test_navbar_hides_only_name_on_expense_pages(signed_in, path):
+    page = signed_in.get(path).text
+    assert 'class="nav-user"' not in page
+    assert 'class="nav-dashboard">Dashboard' in page
+    assert 'class="nav-signout">Sign out' in page
+
+
+def test_navbar_still_shows_name_on_other_pages(signed_in):
+    assert '<span class="nav-user">Asha</span>' in signed_in.get("/terms").text
 
 
 @pytest.mark.parametrize("budget,shown", [("25000", "₹25,000.00"), ("0", "Monthly budget: ₹0.00")])

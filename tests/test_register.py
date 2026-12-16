@@ -19,6 +19,7 @@ VALID = {
     "name": "Asha Rao",
     "email": "asha@example.com",
     "password": "secret123",
+    "confirm_password": "secret123",
     "accept_terms": "yes",
 }
 
@@ -43,7 +44,7 @@ def user_count(db) -> int:
 
 
 def test_form_trims_name_and_normalizes_email():
-    form = RegisterForm(name="  Asha Rao  ", email="  Asha@Example.COM ", password="secret123")
+    form = RegisterForm(**{**VALID, "name": "  Asha Rao  ", "email": "  Asha@Example.COM "})
     assert form.name == "Asha Rao"
     assert form.email == "asha@example.com"
 
@@ -61,6 +62,8 @@ def test_form_trims_name_and_normalizes_email():
         ("email", "a" * 250 + "@example.com"),
         ("password", "1234567"),
         ("password", "x" * 129),
+        ("confirm_password", ""),
+        ("confirm_password", "different123"),
     ],
 )
 def test_form_rejects_invalid_values(field, value):
@@ -70,9 +73,9 @@ def test_form_rejects_invalid_values(field, value):
 
 
 def test_form_password_boundaries_and_spaces_kept():
-    assert RegisterForm(**{**VALID, "password": "x" * 8}).password == "x" * 8
-    assert RegisterForm(**{**VALID, "password": "x" * 128}).password == "x" * 128
-    assert RegisterForm(**{**VALID, "password": "  spaced pw  "}).password == "  spaced pw  "
+    for password in ("x" * 8, "x" * 128, "  spaced pw  "):
+        data = {**VALID, "password": password, "confirm_password": password}
+        assert RegisterForm(**data).password == password
 
 
 # --- POST /register ----------------------------------------------------------
@@ -119,6 +122,8 @@ def test_register_duplicate_email_rejected(client, db, email):
     [
         ("password", "1234567", "at least 8 characters"),
         ("password", "x" * 129, "at most 128 characters"),
+        ("confirm_password", "different123", "Passwords do not match."),
+        ("confirm_password", None, "Passwords do not match."),
         ("email", "not-an-email", "valid email address"),
         ("name", "   ", "enter your name"),
         ("accept_terms", None, "accept the Terms"),
@@ -127,13 +132,14 @@ def test_register_duplicate_email_rejected(client, db, email):
 def test_register_invalid_input_shows_error_and_creates_nothing(client, db, field, value, message):
     data = {**VALID, field: value}
     if value is None:
-        del data[field]  # an unticked checkbox sends nothing
+        del data[field]  # simulate a field missing from the form
     response = client.post("/register", data=data, follow_redirects=False)
     assert response.status_code == 200
     assert message in response.text
     assert user_count(db) == 0
     # Typed values come back; the password never does.
     assert "secret123" not in response.text
+    assert "different123" not in response.text
     if field != "name":
         assert 'value="Asha Rao"' in response.text
     if field != "email":

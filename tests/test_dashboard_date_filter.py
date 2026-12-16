@@ -38,7 +38,13 @@ def client(db):
 
 
 def register(client, email=EMAIL):
-    data = {"name": "Asha Rao", "email": email, "password": PASSWORD, "accept_terms": "yes"}
+    data = {
+        "name": "Asha Rao",
+        "email": email,
+        "password": PASSWORD,
+        "confirm_password": PASSWORD,
+        "accept_terms": "yes",
+    }
     assert client.post("/register", data=data).status_code == 303
 
 
